@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>單字卡 · 匯入</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; }
+    body { max-width: 28rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
+    input[type="file"] { display: block; margin: 0.5rem 0; }
+    button { padding: 0.35rem 0.75rem; }
+    #msg { margin-top: 0.75rem; font-size: 0.875rem; white-space: pre-wrap; }
+    .err { color: #b91c1c; }
+    .ok { color: #15803d; }
+    footer { margin-top: 1.5rem; font-size: 0.8rem; color: #6b7280; }
+    footer a { color: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1>匯入單字（Excel）</h1>
+  <p style="margin:0 0 0.75rem;font-size:0.9rem;color:#374151">
+    .xlsx 一欄「單字」即可；若只有一欄且無標題，整欄視為單字。
+  </p>
+  <input id="file" type="file" accept=".xlsx" />
+  <button type="button" id="btn">上傳</button>
+  <div id="msg"></div>
+  <footer>
+    請以 <code>http://127.0.0.1:8000/</code> 開啟（須先執行 <code>python app.py</code>）·
+    <a href="/docs">API 文件</a>
+  </footer>
+  <script>
+    const msg = document.getElementById("msg");
+    document.getElementById("btn").addEventListener("click", async () => {
+      const f = document.getElementById("file").files[0];
+      if (!f) { msg.className = "err"; msg.textContent = "請選擇檔案。"; return; }
+      msg.className = "";
+      msg.textContent = "上傳中…";
+      const fd = new FormData();
+      fd.append("file", f);
+      try {
+        const res = await fetch("/upload_excel", { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          msg.className = "err";
+          msg.textContent = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail ?? data);
+          return;
+        }
+        msg.className = "ok";
+        msg.textContent = "已匯入 " + (data.rows_inserted ?? "?") + " 筆";
+      } catch (e) {
+        msg.className = "err";
+        msg.textContent = "無法連線，請確認伺服器已啟動。\n" + e;
+      }
+    });
+  </script>
+</body>
+</html>

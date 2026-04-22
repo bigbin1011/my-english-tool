@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>互動式離線單字卡</title>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <!-- 引入 SheetJS (解析 Excel) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- 引入 idb-keyval (存取 IndexedDB) -->
+    <script src="https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js"></script>
+    <!-- 本地 CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div id="app">
+        <!-- 頂部導覽列 -->
+        <header id="header" class="glass-header hidden">
+            <button id="back-btn" class="icon-btn hidden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <h1 id="page-title">我的單字庫</h1>
+            <div style="width: 48px;"></div> <!-- Placeholder to balance layout -->
+        </header>
+
+        <main id="main-content">
+            <!-- Loader -->
+            <div id="loader" class="screen flex-center hidden">
+                <div class="spinner"></div>
+                <p id="loader-text" class="mt-2 text-primary">正在處理中...</p>
+            </div>
+
+            <!-- Home 畫面: 匯入區/開始頁面 -->
+            <div id="home-screen" class="screen flex-center glass-panel">
+                <div class="content-wrapper text-center">
+                    <div class="logo-area">
+                        <span class="emoji-logo">📚</span>
+                        <h2>英語學習小幫手</h2>
+                        <p class="subtitle">在平板上輕鬆離線學習</p>
+                    </div>
+
+                    <div id="import-section" class="card mt-4">
+                        <h3>開始學習</h3>
+                        <p class="text-sm">請上傳您的單字 Excel 檔案。欄位格式：單字、中文、單元</p>
+                        <label for="excel-upload" class="btn btn-primary mt-3 upload-btn">
+                            <input type="file" id="excel-upload" accept=".xlsx, .xls" class="hidden-input">
+                            📤 匯入 Excel 單字庫
+                        </label>
+                    </div>
+
+                    <div id="start-section" class="card mt-4 hidden">
+                        <h3>歡迎回來！</h3>
+                        <p class="text-sm">您的單字庫已準備就緒，您可以隨時離線學習。</p>
+                        <div class="btn-group mt-3">
+                            <button id="btn-start-learning" class="btn btn-primary">📖 開始學習</button>
+                            <label for="excel-reupload" class="btn btn-secondary upload-btn">
+                                <input type="file" id="excel-reupload" accept=".xlsx, .xls" class="hidden-input">
+                                🔄 重新匯入更新
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 選擇單元頁面 -->
+            <div id="units-screen" class="screen hidden">
+                <div class="units-grid" id="units-container">
+                    <!-- Javascript 動態產生單元按鈕 -->
+                </div>
+            </div>
+
+            <!-- 單字學習頁面 (Swipe Layout) -->
+            <div id="study-screen" class="screen hidden flex-center">
+                <div class="flashcard-container" id="flashcard-container">
+                    <!-- Javascript 動態產生卡片 -->
+                </div>
+                <div class="controls mt-4">
+                    <button class="icon-btn control-btn" id="btn-prev">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <span id="card-counter" class="counter-text">1 / 10</span>
+                    <button class="icon-btn control-btn" id="btn-next">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+                <!-- 測驗模式選擇 -->
+                <div id="quiz-mode-selection" class="mt-4" style="width: 100%; max-width: 400px; margin-top: 2rem;">
+                    <h4 class="text-primary mb-2 text-center" style="font-size: 1.1rem;">🎯 選擇測驗模式</h4>
+                    <div class="quiz-options-grid" style="grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                        <button class="btn btn-secondary btn-quiz-mode" data-mode="0">🔀 綜合測驗</button>
+                        <button class="btn btn-secondary btn-quiz-mode" data-mode="1">🔤 看英選中</button>
+                        <button class="btn btn-secondary btn-quiz-mode" data-mode="2">🎧 聽音辨字</button>
+                        <button class="btn btn-secondary btn-quiz-mode" data-mode="3">📝 拼字測驗</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 測驗頁面 -->
+            <div id="quiz-screen" class="screen hidden flex-center">
+                <div class="glass-panel" style="width: 100%; max-width: 400px; text-align: center; position: relative;">
+                    <div id="quiz-question-container" class="mb-4">
+                        <h3 id="quiz-question" class="text-primary" style="font-size: 2rem;">Question</h3>
+                        <button id="quiz-play-btn" class="play-audio-btn mx-auto hidden" style="margin-top: 1rem;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- 選擇題選項區域 -->
+                    <div id="quiz-options" class="quiz-options-grid mt-4">
+                        <!-- Javascript 動態填入 -->
+                    </div>
+
+                    <!-- 克漏字填寫區域 -->
+                    <div id="quiz-cloze-container" class="hidden mt-4">
+                        <p id="quiz-cloze-hint" class="text-muted mb-2 text-lg font-bold" style="letter-spacing: 1px;">中文提示</p>
+                        <input type="text" id="quiz-cloze-input" class="cloze-input text-center mt-2" placeholder="輸入單字" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button id="btn-submit-cloze" class="btn btn-primary mt-4 w-full" style="width: 100%;">確認答案</button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <span id="quiz-counter" class="text-sm font-bold">題數: 1 / 10</span>
+                </div>
+                
+                <!-- 結果 Popup -->
+                <div id="quiz-result" class="hidden result-popup flex-center glass-panel">
+                    <h2>🎉 測驗完成！</h2>
+                    <p class="mt-3" style="font-size: 1.25rem;">您的得分: <span id="quiz-score" class="text-primary font-bold"></span></p>
+                    <button id="btn-finish-quiz" class="btn btn-primary mt-4">返回單字卡</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- 本地 JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>

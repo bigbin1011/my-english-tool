@@ -1,0 +1,16 @@
+{
+  "name": "英語學習小幫手",
+  "short_name": "單字卡",
+  "description": "離線互動式英文單字卡學習",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fdfbfb",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
